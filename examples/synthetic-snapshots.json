@@ -1,0 +1,29 @@
+[
+  {
+    "name": "Demo A",
+    "url": "https://example.com/",
+    "captured_at": "2026-12-24T13:31:13.664292+00:00",
+    "text": "Fiyat listesi: 120 TL. Sepete ekle. WhatsApp ile sipariş. Kargo bilgisi.",
+    "sha256": "ef44da5f5daf84b25990cc73a84154ff668f37176f829d1a48401953211ba2c8",
+    "error": null,
+    "synthetic": true
+  },
+  {
+    "name": "Demo B",
+    "url": "https://example.org/",
+    "captured_at": "2026-12-24T13:31:13.664447+00:00",
+    "text": "Toptan satış. Teklif al. Sertifika bilgisi.",
+    "sha256": "45a8479168c1cbe7c2208e66487d25c5f861954fb28154889ce8bf0511fe0c09",
+    "error": null,
+    "synthetic": true
+  },
+  {
+    "name": "Demo C",
+    "url": "https://example.net/",
+    "captured_at": "2026-12-24T13:31:13.664489+00:00",
+    "text": "",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "error": "Simulated network failure",
+    "synthetic": true
+  }
+]
