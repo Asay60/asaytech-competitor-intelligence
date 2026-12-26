@@ -18,6 +18,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from radar_exports import report_csv, report_html
+
 MAX_BYTES = 1_000_000
 MAX_TEXT = 100_000
 SIGNALS = {
@@ -227,6 +229,29 @@ def report_markdown(rows,lang="tr"):
             "Sinyali kaynak sayfasında doğrula; fiyat, stok, işlevsellik ve iddialar için ek kanıt iste. Erişilemeyen sayfadan sonuç çıkarma." if tr else "Verify signals on the source page; seek additional evidence for prices, inventory, functionality and claims. Do not infer from unavailable pages."]
     return "\n".join(lines)+"\n"
 
+def load_report_rows(path):
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(data, list) or not 1 <= len(data) <= 100:
+        raise ValueError("Expected 1–100 snapshots")
+    return [analyze(snapshot) for snapshot in data]
+
+
+def write_report(rows, lang, out):
+    candidates = opportunities(rows)
+    labels = {key: signal[1 if lang == "tr" else 2] for key, signal in SIGNALS.items()}
+    markdown = report_markdown(rows, lang)
+    payload = json.dumps({"rows": rows, "matrix": compare(rows),
+                          "verification_candidates": candidates}, ensure_ascii=False, indent=2)
+    page = report_html(rows, labels, candidates, lang)
+    spreadsheet = report_csv(rows, labels)
+
+    out.mkdir(parents=True, exist_ok=False)
+    (out / "report.md").write_text(markdown, encoding="utf-8")
+    (out / "report.json").write_text(payload, encoding="utf-8")
+    (out / "report.html").write_text(page, encoding="utf-8")
+    (out / "report.csv").write_text(spreadsheet, encoding="utf-8-sig", newline="")
+
+
 def main(argv=None):
     parser=argparse.ArgumentParser(description="Read-only competitor research workflow")
     sub=parser.add_subparsers(dest="command",required=True)
@@ -237,6 +262,8 @@ def main(argv=None):
     rep.add_argument("input",type=Path)
     rep.add_argument("--out",type=Path,required=True)
     rep.add_argument("--lang",choices=("tr","en"),default="tr")
+    demo = sub.add_parser("demo", help="Generate Turkish and English reports from bundled synthetic data offline")
+    demo.add_argument("--out", type=Path, default=Path("demo"))
     delta=sub.add_parser("diff",help="Compare signal states in two saved snapshots")
     delta.add_argument("before",type=Path)
     delta.add_argument("after",type=Path)
@@ -263,12 +290,17 @@ def main(argv=None):
             args.out.write_text(json.dumps({"note":"Changes in page signals, not verified business changes.","changes":result},ensure_ascii=False,indent=2),encoding="utf-8")
             print(f"Detected {len(result)} change(s).")
             return 0
-        data=json.loads(args.input.read_text(encoding="utf-8-sig"))
-        if not isinstance(data,list) or not 1<=len(data)<=100: raise ValueError("Expected 1–100 snapshots")
-        rows=[analyze(s) for s in data]
-        args.out.mkdir(parents=True,exist_ok=False)
-        (args.out/"report.md").write_text(report_markdown(rows,args.lang),encoding="utf-8")
-        (args.out/"report.json").write_text(json.dumps({"rows":rows,"matrix":compare(rows),"verification_candidates":opportunities(rows)},ensure_ascii=False,indent=2),encoding="utf-8")
+        if args.command == "demo":
+            fixture = Path(__file__).resolve().parent / "examples" / "synthetic-snapshots.json"
+            rows = load_report_rows(fixture)
+            if not all(row["synthetic"] for row in rows):
+                raise ValueError("Demo requires synthetic snapshots")
+            args.out.mkdir(parents=True, exist_ok=False)
+            for lang in ("tr", "en"):
+                write_report(rows, lang, args.out / lang)
+            print(f"Synthetic demo created: {args.out} (tr, en)")
+            return 0
+        write_report(load_report_rows(args.input), args.lang, args.out)
         print(f"Report created: {args.out}")
         return 0
     except (ValueError,OSError,TypeError) as exc:

@@ -2,17 +2,16 @@
 
 Evidence-first competitor research for small businesses. A reproducible Python research engine and reusable agent playbook designed to work with Hermes, Codex or other assistants.
 
-**v0.1.0 — local research prototype**, not an autonomous AI model, SEO crawler, or validated market intelligence service.
+**v0.2.0 — local research CLI** for comparing selected pages and preparing evidence for client review.
 
 ## Quick start (Python 3.11+; no install or API key)
 
 ```bash
-python -X utf8 radar.py report examples/synthetic-snapshots.json --lang en --out demo-en
-python -X utf8 radar.py report examples/synthetic-snapshots.json --lang tr --out demo-tr
+python -X utf8 radar.py demo
 python -X utf8 -m unittest discover -s tests -v
 ```
 
-The example data is fictional. Output directories must not already exist.
+Open `demo/tr/report.html` or `demo/en/report.html` in a browser. Both use the bundled fictional snapshots and render offline. Run `python -X utf8 radar.py demo --out demo-again` to choose a new output directory. Output directories must not already exist.
 
 ## Real public website evidence
 
@@ -23,11 +22,17 @@ python -X utf8 radar.py report snapshot.json --lang en --out report
 
 The pipeline reads explicit public HTTPS URLs only, blocks non-global DNS/IPs, pins the verified connection address while preserving TLS validation, limits bytes and timeout, declines redirects and non-HTML responses. Follow website terms; no login, captcha handling, or full-site crawling. Some sites may return an error or have JavaScript-rendered content: these are not proof of missing features.
 
+## Report files
+
+- `report.html` provides a comparison in Turkish or English. Select a status to reach the quote or capture record. Each record has a source link and capture timestamp. Use the browser's Print or Save as PDF command for the A4 landscape layout.
+- `report.csv` contains one row per snapshot and signal, with a localized label, stable signal and state IDs, source URL, capture timestamp, quote, error and synthetic flag. Import as UTF-8 comma-delimited text if your spreadsheet defaults to a different separator. Formula-like cells have a leading apostrophe for safer import. Use JSON for the original values.
+- `report.md` and `report.json` retain the existing format. They use `unavailable` for the state shown as **Unknown** in HTML and exported as `unknown` in CSV.
+
 ## Architecture
 
 ```text
 Selected public URLs → bounded read-only capture → dated hashed snapshot
-→ extract keyword signals → tri-state comparison → Markdown & JSON report
+→ extract keyword signals → tri-state comparison → HTML, CSV, Markdown & JSON
 → [optional authorized Hermes/Codex model] human-reviewed recommendations
 ```
 
